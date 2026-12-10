@@ -9,6 +9,22 @@ class SqlserverExtractor(JdbcExtractor, variant='sqlserver'):
     driver_name = 'sqlserver'
     driver_jdbc = 'com.microsoft.sqlserver.jdbc.SQLServerDriver'
 
+    def _tz_schema_clause(self, table):
+        name = table.name.strip()
+        if '.' in name:
+            schema_part, _, table_part = name.rpartition('.')
+            return (
+                f'table_schema = {self._quote_literal(schema_part)} '
+                f'AND table_name = {self._quote_literal(table_part)}'
+            )
+        return (
+            f'table_schema = SCHEMA_NAME() '
+            f'AND table_name = {self._quote_literal(name)}'
+        )
+
+    def _tz_type_aware(self, data_type):
+        return 'datetimeoffset' in str(data_type).strip().lower()
+
     def build_jdbc_url(self):
         password = unquote(self.password)
         return (
